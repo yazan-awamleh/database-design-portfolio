@@ -1,0 +1,104 @@
+
+Enum availability_status
+{
+ Available 
+ CheckedOut
+ Lost 
+ Damaged
+}
+
+Enum fine_status
+{
+  Paid
+  UnPaid
+}
+
+Enum fine_resson
+{
+  LateReturn
+  DamagedCopy
+}
+
+table Authors
+{
+  AuthorID int [pk  , increment]
+  AuthorName nvarchar(100)
+}
+
+table Books
+{
+  BookID int [pk , increment]
+  Title nvarchar(200)
+  ISBN nvarchar(50) [unique]
+  Publicationdate date 
+  genre nvarchar(100)
+  AdditionalDetails nvarchar(max)
+}
+
+table BookAuthors
+{
+  AuthorID int [pk, ref: > Authors.AuthorID]
+  BookID int [pk, ref: > Books.BookID]
+}
+
+
+table BookCopys
+{
+  CopyID int [pk , increment]
+  BookID int [not null , ref : > Books.BookID]
+  AvailabilityStatus availability_status [not null]
+
+}
+
+table Users
+{
+  UserID int [pk , increment]
+  LibraryCardNumber nvarchar(10) [not null , unique]
+  Name nvarchar(50)
+  Phone nvarchar(20)
+  Email nvarchar(100)
+  Address nvarchar(200)
+}
+
+table BorrowingRecords
+{
+  BorrowingRecordID int [pk , increment]
+  BorrowingDate date
+  DueDate date 
+  UserID int [not null , ref : > Users.UserID]
+  CopyID int [not null , ref : > BookCopys.CopyID]
+  ActualReturnDate date
+   checks {
+    `DueDate >= BorrowingDate`
+  }
+
+}
+
+table Fines
+{
+  FineID int [pk , increment]
+  FineAmount decimal(10,2)
+  BorrowingRecordID int [not null , unique ,   ref : - BorrowingRecords.BorrowingRecordID ]
+  NumberOfLateDays int [not null]
+  FineStatus fine_status [not null]
+  FineReason fine_resson
+   checks {
+    `FineAmount >= 0`
+    `NumberOfLateDays >= 0`
+  }
+}
+
+table Reservations
+{
+  ReservationID int [pk , increment]
+  ReservationDate date [not null]
+  CopyID int [not null , ref : > BookCopys.CopyID]
+  UserID int [not null , ref : > Users.UserID]
+}
+
+table Settings
+{
+  SettingsID int [pk , increment]
+  DefaultFinePerDay decimal(10,2) [not null]
+  DefaultBorrowingDays int [not null]
+}
