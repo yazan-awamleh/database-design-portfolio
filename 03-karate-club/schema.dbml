@@ -1,0 +1,83 @@
+table Persons
+{
+  PersonID int [pk, increment]
+  Name nvarchar(100) [not null]
+  Address nvarchar(100)
+  ContactInfo nvarchar(100)
+}
+
+table Members
+{
+  MemberID int [pk, increment]
+  PersonID int [not null, unique, ref: - Persons.PersonID]
+  EmergencyContactInfo nvarchar(100)
+  LastBeltRank int [not null, ref: > BeltRanks.RankID]
+  IsActive bit [not null, default: 1]
+}
+
+table Instructors
+{
+  InstructorID int [pk, increment]
+  PersonID int [not null, unique, ref: - Persons.PersonID]
+  Qualification nvarchar(100)
+}
+
+table BeltRanks
+{
+  RankID int [pk, increment]
+  RankName nvarchar(50) [not null]
+  TestFees smallmoney [not null]
+
+  checks {
+    `TestFees >= 0`
+  }
+}
+
+table MemberInstructors
+{
+  MemberID int [not null, ref: > Members.MemberID]
+  InstructorID int [not null, ref: > Instructors.InstructorID]
+  AssignDate datetime [not null]
+
+  indexes {
+    (MemberID, InstructorID) [pk]
+  }
+}
+
+table SubscriptionPeriods
+{
+  PeriodID int [pk, increment]
+  StartDate datetime [not null]
+  EndDate datetime [not null]
+  Fees smallmoney [not null]
+  MemberID int [not null, ref: > Members.MemberID]
+  PaymentID int [not null, ref: > Payments.PaymentID]
+
+  checks {
+    `EndDate >= StartDate`
+    `Fees >= 0`
+  }
+}
+
+table BeltTests
+{
+  TestID int [pk, increment]
+  MemberID int [not null, ref: > Members.MemberID]
+  RankID int [not null, ref: > BeltRanks.RankID]
+  Result bit [not null]
+  Date date [not null]
+  TestedByInstructorID int [not null, ref: > Instructors.InstructorID]
+  PaymentID int [not null, unique, ref: - Payments.PaymentID]
+}
+
+table Payments
+{
+  PaymentID int [pk, increment]
+  Amount decimal(10,2) [not null]
+  Date datetime [not null]
+  MemberID int [not null, ref: > Members.MemberID]
+
+  checks {
+    `Amount >= 0`
+  }
+}
