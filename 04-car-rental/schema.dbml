@@ -1,0 +1,116 @@
+table Customer
+{
+  CustomerID int [pk, increment]
+  Name nvarchar(100) [not null]
+  ContactInformation nvarchar(100)
+  DriverLicenseNumber nvarchar(20) [not null, unique]
+}
+
+table VehicleCategories
+{
+  CategoryID int [pk, increment]
+  CategoryName nvarchar(50) [not null, unique]
+}
+
+table FuelTypes
+{
+  ID int [pk, increment]
+  FuelType nvarchar(20) [not null, unique]
+}
+
+table Vehicle
+{
+  VehicleID int [pk, increment]
+  Make nvarchar(50) [not null]
+  Model nvarchar(50) [not null]
+  Year int [not null]
+  Mileage int [not null]
+  FuelTypeID int [not null, ref: > FuelTypes.ID]
+  PlateNumber nvarchar(20) [not null, unique]
+  CarCategoryID int [not null, ref: > VehicleCategories.CategoryID]
+  RentalPricePerDay decimal(10,2) [not null]
+  IsAvailableForRent bit [not null, default: 1]
+
+  checks {
+    `Mileage >= 0`
+    `RentalPricePerDay > 0`
+  }
+}
+
+table Maintenance
+{
+  MaintenanceID int [pk, increment]
+  VehicleID int [not null, ref: > Vehicle.VehicleID]
+  Description nvarchar(300)
+  MaintenanceDate date [not null]
+  Cost decimal(10,2) [not null]
+
+  checks {
+    `Cost >= 0`
+  }
+}
+
+table RentalBooking
+{
+  BookingID int [pk, increment]
+  CustomerID int [not null, ref: > Customer.CustomerID]
+  VehicleID int [not null, ref: > Vehicle.VehicleID]
+  RentalStartDate date [not null]
+  RentalEndDate date [not null]
+  PickupLocation nvarchar(100)
+  DropoffLocation nvarchar(100)
+  InitialRentalDays tinyint [not null]
+  RentalPricePerDay smallmoney [not null]
+  InitialTotalDueAmount smallmoney [not null]
+  InitialCheckNotes nvarchar(500)
+
+  checks {
+    `RentalEndDate >= RentalStartDate`
+    `InitialRentalDays > 0`
+    `RentalPricePerDay > 0`
+    `InitialTotalDueAmount >= 0`
+  }
+}
+
+table VehicleReturns
+{
+  ReturnID int [pk, increment]
+  ActualReturnDate datetime [not null]
+  ActualRentalDays tinyint [not null]
+  Mileage int [not null]
+  ConsumedMileage int [not null]
+  FinalCheckNotes nvarchar(500)
+  AdditionalCharges smallmoney [not null, default: 0]
+  ActualTotalDueAmount smallmoney [not null]
+
+  checks {
+    `ActualRentalDays > 0`
+    `Mileage >= 0`
+    `ConsumedMileage >= 0`
+    `ConsumedMileage <= Mileage`
+    `AdditionalCharges >= 0`
+    `ActualTotalDueAmount >= 0`
+  }
+}
+
+table RentalTransaction
+{
+  TransactionID int [pk, increment]
+  BookingID int [not null, unique, ref: - RentalBooking.BookingID]
+  ReturnID int [null, unique, ref: - VehicleReturns.ReturnID]
+  PaymentDetails nvarchar(100)
+  PaidInitialTotalDueAmount smallmoney [not null]
+  ActualTotalDueAmount smallmoney
+  TotalRemaining smallmoney
+  TotalRefundedAmount smallmoney
+  TransactionDate datetime [not null]
+  UpdatedTransactionDate datetime
+
+  checks {
+    `PaidInitialTotalDueAmount >= 0`
+    `ActualTotalDueAmount >= 0`
+    `TotalRemaining >= 0`
+    `TotalRefundedAmount >= 0`
+    `UpdatedTransactionDate >= TransactionDate`
+  }
+}
