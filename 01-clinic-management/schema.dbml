@@ -1,0 +1,89 @@
+
+Enum appointment_status {
+  Pending
+  Confirmed
+  Completed
+  Canceled
+  Rescheduled
+  "No Show"
+}
+
+Enum gender {
+  Male
+  Female
+}
+
+Enum payment_method {
+  Cash
+  Card
+  Insurance
+  Other
+}
+
+table Persons 
+{
+  PersonID int [pk , increment] 
+  Name nvarchar(200) 
+  Gender gender 
+  DateOfBirth Date 
+  Email varchar(100)
+  Phone varchar(20)
+  Adress nvarchar(200)
+}
+
+table Patients 
+{
+  PatientID int [pk , increment]
+  PersonID int [Unique , not null , ref : > Persons.PersonID] 
+}
+
+table Doctors 
+{
+  DoctorID int [pk , increment]
+  PersonID int [unique , not null , ref : > Persons.PersonID]
+  Specialization varchar(200)
+}
+
+table Appointments 
+{
+  AppointmentID int [pk , increment]
+  AppointmentStatus appointment_status [not null, default: 'Pending']
+  AppointmentDateTime datetime [not null]
+  PatientID int [not null , ref : > Patients.PatientID]
+  DoctorID int [not null , ref : > Doctors.DoctorID]
+}
+
+table Payments 
+{
+  PaymentID int [pk , increment]
+  PaymentDate date [not null]
+  PaymentMethod payment_method 
+  AmountPaid decimal(10,2) [not null]
+  AdditionalNotes nvarchar(200)
+  AppointmentID int [not null , unique , ref : - Appointments.AppointmentID]
+}
+
+table MedicalRecords
+{
+  MedicalRecordID int [pk , increment]
+  DescriptionOfTheVisit nvarchar(200)
+  Diagnosis nvarchar(200)
+  Notes nvarchar(200)
+  AppointmentID int [unique , not null , ref  : - Appointments.AppointmentID]
+
+}
+
+table Prescriptions
+{
+  PrescriptionID int [pk ,increment]
+  MedicationName nvarchar(100)
+  Dosage nvarchar(50)
+  Frequency nvarchar(50)
+  StartDate date 
+  EndDate date
+  SpecialInstructions nvarchar(200)
+ MedicalRecordID int [unique , not null , ref : - MedicalRecords.MedicalRecordID]
+
+}
+
+
