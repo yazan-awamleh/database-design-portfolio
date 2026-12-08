@@ -1,0 +1,142 @@
+Enum order_status
+{
+  Pending
+  Confirmed
+  Processing
+  Shipped
+  Delivered
+  Cancelled
+}
+
+Enum shipping_status
+{
+  Pending
+  Shipped
+  InTransit
+  Delivered
+  Failed
+  Returned
+}
+
+Enum payment_method
+{
+  Cash
+  CreditCard
+  DebitCard
+  BankTransfer
+  DigitalWallet
+}
+
+table Customers
+{
+  CustomerID int [pk, increment]
+  Name nvarchar(100) [not null]
+  Email nvarchar(100) [not null, unique]
+  Phone nvarchar(20)
+  Address nvarchar(200)
+  Username nvarchar(100) [not null, unique]
+  PasswordHash nvarchar(255) [not null]
+}
+
+table ProductCategory
+{
+  CategoryID int [pk, increment]
+  CategoryName nvarchar(100) [not null, unique]
+}
+
+table ProductCatalog
+{
+  ProductID int [pk, increment]
+  ProductName nvarchar(100) [not null]
+  Description nvarchar(500)
+  Price smallmoney [not null]
+  QuantityInStock int [not null, default: 0]
+  CategoryID int [not null, ref: > ProductCategory.CategoryID]
+
+  checks {
+    `Price >= 0`
+    `QuantityInStock >= 0`
+  }
+}
+
+table ProductImages
+{
+  ImageID int [pk, increment]
+  ImageURL nvarchar(400) [not null]
+  ProductID int [not null, ref: > ProductCatalog.ProductID]
+  ImageOrder smallint [not null]
+
+  checks {
+    `ImageOrder >= 0`
+  }
+}
+
+table Reviews
+{
+  ReviewID int [pk, increment]
+  ProductID int [not null, ref: > ProductCatalog.ProductID]
+  CustomerID int [not null, ref: > Customers.CustomerID]
+  ReviewText nvarchar(500)
+  Rating decimal(2,1) [not null]
+  ReviewDate datetime [not null]
+
+  checks {
+    `Rating >= 1 AND Rating <= 5`
+  }
+}
+
+table Orders
+{
+  OrderID int [pk, increment]
+  CustomerID int [not null, ref: > Customers.CustomerID]
+  OrderDate datetime [not null]
+  TotalAmount smallmoney [not null]
+  Status order_status [not null, default: 'Pending']
+
+  checks {
+    `TotalAmount >= 0`
+  }
+}
+
+table OrderItems
+{
+  OrderID int [not null, ref: > Orders.OrderID]
+  ProductID int [not null, ref: > ProductCatalog.ProductID]
+  Quantity int [not null]
+  Price smallmoney [not null]
+  TotalItemsPrice smallmoney [not null]
+
+  indexes {
+    (OrderID, ProductID) [pk]
+  }
+
+  checks {
+    `Quantity > 0`
+    `Price >= 0`
+    `TotalItemsPrice = Quantity * Price`
+  }
+}
+
+table Payments
+{
+  PaymentID int [pk, increment]
+  OrderID int [not null, unique, ref: - Orders.OrderID]
+  Amount smallmoney [not null]
+  PaymentMethod payment_method [not null]
+  TransactionDate datetime [not null]
+
+  checks {
+    `Amount >= 0`
+  }
+}
+
+table Shippings
+{
+  ShippingID int [pk, increment]
+  OrderID int [not null, unique, ref: - Orders.OrderID]
+  CarrierName nvarchar(100)
+  TrackingNumber nvarchar(50)
+  ShippingStatus shipping_status [not null, default: 'Pending']
+  EstimatedDeliveryDate datetime
+  ActualDeliveryDate datetime
+}
